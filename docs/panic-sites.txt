@@ -1,0 +1,24 @@
+# Every call that never returns which the crate keeps in a release build: written by `./dev panic-sites --record`,
+# checked by the gate. tools/panic-crates.txt says which builds, and what is left out.
+# "f -> entry (through g)": f's source calls g, which can end at entry. A new line is a new way to end a confined
+# program or the one that starts it, and is reviewed before it is recorded.
+#
+# Reviewed 2026-12-28, all of them, none within reach of a document:
+# - handle_error in arguments: the program's own arguments, which its parent wrote.
+# - handle_error in check_descriptors, seccomp_of and is_confined: lists and texts of a few hundred bytes, before the
+#   lockdown or in the program that starts the confined one.
+# - prepare_panics: its panic is on purpose and caught there; the box of the hook is made before the lockdown.
+# - give_descriptor: the box of one closure, in the program that starts the confined one.
+paranoid-sandbox: paranoid_sandbox::confined::arguments -> alloc::raw_vec::handle_error (through <core::iter::adapters::map::Map as core::iter::traits::iterator::Iterator>::collect)
+paranoid-sandbox: paranoid_sandbox::confined::arguments -> alloc::raw_vec::handle_error (through <core::iter::adapters::skip::Skip as core::iter::traits::iterator::Iterator>::collect)
+paranoid-sandbox: paranoid_sandbox::lockdown::check_descriptors -> alloc::raw_vec::handle_error (through <core::iter::adapters::filter::Filter as core::iter::traits::iterator::Iterator>::collect)
+paranoid-sandbox: paranoid_sandbox::lockdown::check_descriptors -> alloc::raw_vec::handle_error (through <core::iter::adapters::map::Map as core::iter::traits::iterator::Iterator>::collect)
+paranoid-sandbox: paranoid_sandbox::lockdown::check_descriptors -> alloc::raw_vec::handle_error (through alloc::fmt::format)
+paranoid-sandbox: paranoid_sandbox::lockdown::is_confined -> alloc::raw_vec::handle_error (through <u32 as alloc::string::ToString>::to_string)
+paranoid-sandbox: paranoid_sandbox::lockdown::prepare_panics -> alloc::alloc::handle_alloc_error (through <alloc::boxed::Box>::new)
+paranoid-sandbox: paranoid_sandbox::lockdown::prepare_panics -> core::panicking::panic_cannot_unwind (through std::panic::catch_unwind)
+paranoid-sandbox: paranoid_sandbox::lockdown::prepare_panics -> paranoid_sandbox::lockdown::prepare_panics::{closure#1} (through std::panic::catch_unwind)
+paranoid-sandbox: paranoid_sandbox::lockdown::prepare_panics::{closure#1} -> core::panicking::panic_fmt
+paranoid-sandbox: paranoid_sandbox::lockdown::seccomp_of -> alloc::raw_vec::handle_error (through alloc::fmt::format)
+paranoid-sandbox: paranoid_sandbox::lockdown::seccomp_of::{closure#0}::{closure#1} -> alloc::raw_vec::handle_error (through <str as alloc::borrow::ToOwned>::to_owned)
+paranoid-sandbox: paranoid_sandbox::sys::give_descriptor -> alloc::alloc::handle_alloc_error (through <std::process::Command as std::os::unix::process::CommandExt>::pre_exec)

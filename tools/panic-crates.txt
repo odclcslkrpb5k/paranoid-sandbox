@@ -1,0 +1,6 @@
+# The builds whose panics are listed (panic-sites; the reviewed list is docs/panic-sites.txt).
+#
+# An abort inside std that no input chooses.
+not-listed: llvm.trap
+
+paranoid-sandbox

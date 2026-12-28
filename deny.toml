@@ -1,0 +1,28 @@
+# There is no dependency to check today (tools/structure refuses one). This is for the day there is.
+
+[graph]
+all-features = false
+targets = ["x86_64-unknown-linux-gnu", "x86_64-unknown-linux-musl"]
+
+[advisories]
+unmaintained = "workspace"
+yanked = "deny"
+ignore = []
+
+[licenses]
+allow = ["MIT"]
+unused-allowed-license = "allow"
+
+[licenses.private]
+# Our own crates are unpublished (publish = false); their licence is the workspace's.
+ignore = true
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = []

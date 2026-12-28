@@ -1,0 +1,73 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+repository = "https://github.com/odclcslkrpb5k/paranoid-sandbox"
+publish = false
+
+# There is no other: not even libc (docs/design.md).
+[workspace.dependencies]
+paranoid-sandbox = { path = "crates/sandbox" }
+
+[workspace.lints.rust]
+# Clippy appends `-D warnings` after these flags, which leaves an unknown lint a warning that
+# passes. Denying it here, first, makes a misspelled or renamed lint fail the build.
+unknown_lints = { level = "deny", priority = -100 }
+rust_2018_idioms = { level = "deny", priority = -1 }
+# deny, not forbid: an `#[expect]` cannot override a forbid (E0453). The exceptions are the
+# syscall and allocator modules of crates/sandbox, counted by tools/structure.
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+missing_debug_implementations = "deny"
+unreachable_pub = "deny"
+
+[workspace.lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+# Panics and placeholders.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+panic_in_result_fn = "deny"
+unwrap_in_result = "deny"
+# Indexing and slicing that can panic; byte slicing of strings.
+indexing_slicing = "deny"
+string_slice = "deny"
+# Lossy conversions: `as` only under an expect.
+as_conversions = "deny"
+# Matches and results that hide cases.
+wildcard_enum_match_arm = "deny"
+let_underscore_must_use = "deny"
+map_err_ignore = "deny"
+# Lint exceptions must be `#[expect]` with a reason.
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+# Every unsafe block says why it is sound, one operation at a time.
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"
+# Debugging leftovers and stray output.
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+# clippy.toml: the types and calls that break the strict-seccomp helper or bypass the one output
+# path (docs/design.md).
+disallowed_methods = "deny"
+disallowed_types = "deny"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+# unwind: a panic fails one request at the program's boundary instead of the process (ER-5).
+panic = "unwind"
+# A wrong number becomes a panic that can be contained, in dependencies too (ER-7). Only the
+# root manifest's profile counts; rust-checks workspace-lints fails on a member's.
+overflow-checks = true
+strip = "symbols"

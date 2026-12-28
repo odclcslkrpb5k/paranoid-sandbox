@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Refuses a commit message that names something the author keeps private; see private-names.
+#
+# git passes the path of the file that holds the message.
+set -euo pipefail
+exec "$(dirname "$0")/private-names" --message "$1"

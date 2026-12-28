@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Refuses a commit whose added lines name something the author keeps private; see private-names.
+set -euo pipefail
+exec "$(dirname "$0")/private-names"

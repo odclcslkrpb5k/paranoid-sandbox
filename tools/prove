@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# The confinement, proved at run time (docs/design.md): builds the sandbox proof
+# for glibc and for static musl (what confined programs ship as) and runs every case of each.
+#   tools/prove           the suite, both targets (gate step)
+#   tools/prove timing N  spawn-to-ready timings, both targets
+set -euo pipefail
+IFS=$'\n\t'
+cd "$(dirname "$0")/.."
+target_dir=${CARGO_TARGET_DIR:-target}
+mode=(suite)
+if [[ "${1:-}" == timing ]]; then mode=(timing "${2:?timing needs a count}"); fi
+fail=0
+for target in x86_64-unknown-linux-gnu x86_64-unknown-linux-musl; do
+  cargo build --release --locked --quiet -p paranoid-sandbox-proof --target "$target"
+  printf -- '-- %s\n' "$target"
+  "$target_dir/$target/release/paranoid-sandbox-proof" "${mode[@]}" || fail=1
+done
+exit "$fail"

@@ -1,0 +1,44 @@
+# The planted bugs (`./dev prove-checks [name...]`): name|gate step|reason. Each is planted in a copy
+# of the tree, and the gate must fail there at that step, with a failing line that matches the
+# reason, an extended regular expression. The bugs are in tools/plants.sh.
+#
+# A bug the gate catches at an earlier step proves nothing about its own: make it live only in the
+# build its step looks at (`cfg!(debug_assertions)` for the tests, its opposite for a release build).
+# --applies-only, which the gate runs, cannot see that: run the full set when steps change.
+
+# Checked by --applies-only as well. A plant the formatter stops never reaches its own step.
+quick-step: format > *.rs rustfmt.toml > cargo fmt --all --check
+# A test a reason names must exist.
+named-in: tests > *.rs
+# Cargo writes this; how much of it changes is not the plant's doing.
+uncounted: Cargo.lock
+# A plant changes one place, or as many as are given here: with fewer, part of its bug is gone.
+places: helper_lockdown_reordered > 2
+places: lockdown_reordered > 2
+
+unreviewed_tool_revision|tool reviews|0123456789abcdef0123456789abcdef01234567
+member_profile|workspace lints|crates/sandbox/Cargo.toml
+unsafe_call|structure|unsafe outside the allowed files: crates/sandbox/src/memfd.rs
+unsafe_exception|structure|expected these unsafe_code exceptions: .*crates/sandbox/src/lockdown.rs 1
+a_dependency|structure|the packages are not the two of this repository: libc
+lockdown_reordered|structure|crates/proof: lockdown steps out of order
+helper_lockdown_reordered|structure|crates/sandbox: lockdown steps out of order
+constant_unexplained|explained constants|PLANTED_SEED
+script_not_executable|shell scripts (shellcheck)|tools/planted: committed as 100644
+unwrap_in_sandbox|clippy|used .unwrap\(\). on an .Option. value
+println_in_sandbox|clippy|use of .println!.
+hashmap_in_sandbox|clippy|use of a disallowed type .std::collections::HashMap.
+new_way_to_panic|panic sites (reviewed inventory)|new: .*SealedDocument.*bytes
+filter_allows_fd3|tests|allows_only_reads_and_writes_on_the_three_standard_descriptors
+arena_reuses_across_classes|tests|blocks_are_aligned_reused_and_bounded
+arena_says_nothing_of_no_room|tests|that_there_was_no_room_is_told_once
+framebuffer_unsealed|tests|a_framebuffer_is_writable_and_its_size_is_fixed
+arena_of_any_size|tests|it_takes_no_other_arguments
+breach_is_a_good_end|tests|a_breach_of_the_protocol_ends_it
+another_parent_is_taken|tests|it_does_not_start_what_it_cannot_confine
+deleted_test|tests|has [0-9]+ tests and a floor of [0-9]+
+unwinder_not_warmed|the proof (glibc and static musl)|FAIL  catch-unwind
+filter_never_installed|the proof (glibc and static musl)|not under its seccomp filter
+descriptor_kinds_ignored|the proof (glibc and static musl)|FAIL  stderr-null
+descriptors_not_closed|the proof (glibc and static musl)|FAIL  leaked-fd +ready line was .lockdown failed: unexpected descriptors
+panic_aborts_on_musl|the proof (glibc and static musl)|FAIL  catch-unwind

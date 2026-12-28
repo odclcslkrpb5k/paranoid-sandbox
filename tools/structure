@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# What the lints cannot say of this repository (docs/design.md): where `unsafe` may be, that nothing is
+# depended on, and the order of the lockdown's steps.
+set -euo pipefail
+IFS=$'\n\t'
+cd "$(dirname "$0")/.."
+fail=0
+bad() {
+  printf 'structure: %s\n' "$1" >&2
+  fail=1
+}
+# Lines of code that match, without those that are comments.
+code_grep() { grep -rnE "$1" --include='*.rs' crates | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' || true; }
+
+# 1. unsafe: `unsafe_code` is deny, so each exception needs an #[expect]. These files have them, this many each.
+#    sys and arena: the whole module. confined: `run`, whose caller vouches for the descriptors. The proof: its
+#    `main`'s close_inherited and the syscall matrix. The served program: its call of `run`.
+expected='crates/proof/src/bin/served.rs 1
+crates/proof/src/main.rs 2
+crates/sandbox/src/arena.rs 1
+crates/sandbox/src/confined.rs 1
+crates/sandbox/src/sys.rs 1'
+found=$(code_grep '\bunsafe_code\b' | cut -d: -f1 | sort | uniq -c | awk '{print $2, $1}')
+[[ "$found" == "$expected" ]] || bad "expected these unsafe_code exceptions: ${expected//$'\n'/, }; found: ${found//$'\n'/, }"
+while IFS= read -r file; do
+  [[ -z "$file" ]] || grep -q "^$file " <<<"$expected" || bad "unsafe outside the allowed files: $file"
+done < <(code_grep '\bunsafe[[:space:]]*(\{|fn|impl|trait|extern)' | cut -d: -f1 | sort -u)
+
+# 2. Nothing is depended on: a confined program is as good as the least of what it links.
+names=$(sed -n 's/^name = "\(.*\)"$/\1/p' Cargo.lock | sort)
+[[ "$names" == $'paranoid-sandbox\nparanoid-sandbox-proof' ]] || bad "the packages are not the two of this repository: ${names//$'\n'/ }"
+
+# 3. The lockdown runs its steps in order. A wrong order fails the proof at run time; this names it.
+lockdown_order() {
+  grep -noE '(sys|lockdown)::(close_inherited|prepare|check_descriptors|set_not_dumpable|prepare_panics|confine)\(' "$1" |
+    sed -E 's/^[0-9]+:[a-z]+::([a-z_]+)\(/\1/' | paste -sd ' '
+}
+steps="prepare check_descriptors set_not_dumpable prepare_panics confine"
+order=$(lockdown_order crates/proof/src/main.rs)
+[[ "$order" == "close_inherited $steps" ]] || bad "crates/proof: lockdown steps out of order: $order"
+order=$(lockdown_order crates/sandbox/src/confined.rs)
+[[ "$order" == "close_inherited close_inherited $steps" ]] || bad "crates/sandbox: lockdown steps out of order: $order"
+
+if ((fail == 0)); then printf 'unsafe only where it is allowed, no dependencies, the lockdown in order\n'; fi
+exit "$fail"

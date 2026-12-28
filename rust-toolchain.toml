@@ -1,0 +1,6 @@
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]
+# musl: the proof runs on it as well as on glibc (docs/design.md).
+targets = ["x86_64-unknown-linux-musl"]
+profile = "minimal"

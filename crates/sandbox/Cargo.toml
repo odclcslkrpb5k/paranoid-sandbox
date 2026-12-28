@@ -1,0 +1,11 @@
+[package]
+name = "paranoid-sandbox"
+description = "Confines a program that reads what strangers wrote: raw syscalls, a heap that needs none, sealed memory, and a seccomp filter that leaves it five calls."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

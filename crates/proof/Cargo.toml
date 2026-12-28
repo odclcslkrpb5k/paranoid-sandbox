@@ -1,0 +1,15 @@
+[package]
+name = "paranoid-sandbox-proof"
+description = "Runs each strict-seccomp hazard in a locked-down child and asserts its outcome (docs/design.md)."
+default-run = "paranoid-sandbox-proof"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+paranoid-sandbox.workspace = true
+
+[lints]
+workspace = true
