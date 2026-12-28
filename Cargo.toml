@@ -7,7 +7,6 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
-repository = "https://github.com/odclcslkrpb5k/paranoid-sandbox"
 publish = false
 
 # There is no other: not even libc (docs/design.md).
