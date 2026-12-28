@@ -108,6 +108,18 @@ pub fn check_descriptors(expected: &[(i32, Kind)]) -> Result<(), Error> {
     if found == wanted { Ok(()) } else { Err(Error::Descriptors(format!("{found:?}"))) }
 }
 
+/// Whether this process has no thread but this one: the filter is laid on the thread that installs it, and on those it
+/// starts later. If it cannot be told, there might be.
+#[must_use]
+pub fn is_single_threaded() -> bool {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "read before the lockdown, and /proc, not a document"
+    )]
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    status.lines().find_map(|line| line.strip_prefix("Threads:")).is_some_and(|n| n.trim() == "1")
+}
+
 /// Makes the process not dumpable: no core file, and other processes of this user cannot ptrace
 /// it or read most of its `/proc` entries. `/proc/<pid>/status` stays readable.
 ///

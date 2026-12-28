@@ -1,4 +1,7 @@
-paranoid-sandbox 18
+paranoid-sandbox 20
+paranoid-sandbox-proof 0
 paranoid-sandbox-proof::bin/paranoid-sandbox-proof 4
 paranoid-sandbox-proof::bin/served 0
-paranoid-sandbox-proof::served 5
+paranoid-sandbox-proof::bin/started 0
+paranoid-sandbox-proof::bin/threaded 0
+paranoid-sandbox-proof::served 8

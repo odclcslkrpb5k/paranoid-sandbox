@@ -75,7 +75,8 @@ impl State {
         self.base.with_addr(addr)
     }
 
-    fn take(&mut self, class: usize) -> Option<NonNull<u8>> {
+    /// A block, and whether it was never given out before: then it is all zeros, as the kernel gave it.
+    fn take(&mut self, class: usize) -> Option<(NonNull<u8>, bool)> {
         let head = *self.free.get(class)?;
         if head != 0 {
             let block = self.pointer(head);
@@ -83,7 +84,7 @@ impl State {
             // region, aligned to at least 16 bytes; its first word holds the next link.
             let next = unsafe { block.cast::<usize>().read_unaligned() };
             *self.free.get_mut(class)? = next;
-            return NonNull::new(block);
+            return Some((NonNull::new(block)?, false));
         }
         let size = class_size(class)?;
         let start = align_up(self.next, size.min(MAX_ALIGN))?;
@@ -93,7 +94,7 @@ impl State {
             return None;
         }
         self.next = after;
-        NonNull::new(self.pointer(start))
+        Some((NonNull::new(self.pointer(start))?, true))
     }
 
     fn give(&mut self, block: *mut u8, class: usize) {
@@ -211,7 +212,23 @@ unsafe impl GlobalAlloc for Arena {
             return unsafe { System.alloc(layout) };
         }
         let Some(class) = class_of(layout) else { return ptr::null_mut() };
-        self.with(|s| s.take(class)).map_or(ptr::null_mut(), NonNull::as_ptr)
+        self.with(|s| s.take(class)).map_or(ptr::null_mut(), |(block, _)| block.as_ptr())
+    }
+
+    /// A block that was never used is not written to: it is zeros already, and what is not touched takes no memory.
+    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+        let reserved = self.with(|s| !s.base.is_null());
+        if !reserved {
+            // SAFETY: forwarded with the caller's layout, under the caller's contract.
+            return unsafe { System.alloc_zeroed(layout) };
+        }
+        let Some(class) = class_of(layout) else { return ptr::null_mut() };
+        let Some((block, is_fresh)) = self.with(|s| s.take(class)) else { return ptr::null_mut() };
+        if !is_fresh {
+            // SAFETY: the block is of this class, so at least `layout.size()` long, and nobody else has it.
+            unsafe { block.as_ptr().write_bytes(0, layout.size()) };
+        }
+        block.as_ptr()
     }
 
     unsafe fn dealloc(&self, block: *mut u8, layout: Layout) {
@@ -340,6 +357,40 @@ mod tests {
         assert_eq!(arena.used(), 32, "one 32-byte block");
         dealloc(&arena, a, layout(24, 8));
         assert_eq!(arena.used(), 32, "freeing does not lower it");
+    }
+
+    #[test]
+    fn a_block_of_zeros_is_one_also_the_second_time() {
+        let arena = Arena::new();
+        arena.reserve(1 << 20).unwrap();
+        let l = layout(100, 8);
+        // SAFETY: the layout has a size, and the block is read within it.
+        let zeros = |block: *mut u8| (0..100).all(|i| unsafe { block.wrapping_add(i).read() } == 0);
+        // SAFETY: the layout has a size.
+        let take = || unsafe { arena.alloc_zeroed(l) };
+        let block = take();
+        assert!(zeros(block));
+        fill(block, 0xff, 100);
+        dealloc(&arena, block, l);
+        assert_eq!(take(), block, "the same block again");
+        assert!(zeros(block));
+    }
+
+    #[test]
+    fn zeros_that_nobody_touches_take_no_memory() {
+        /// Pages of this process that are in memory: the second number there.
+        #[expect(clippy::disallowed_methods, reason = "a test looks at its own process")]
+        fn resident() -> u64 {
+            let all = std::fs::read_to_string("/proc/self/statm").unwrap();
+            all.split(' ').nth(1).unwrap().parse().unwrap()
+        }
+        let arena = Arena::new();
+        arena.reserve(256 << 20).unwrap();
+        let before = resident();
+        // SAFETY: the layout has a size.
+        assert!(!unsafe { arena.alloc_zeroed(layout(128 << 20, 8)) }.is_null());
+        // 128 MiB are 32,768 pages; other tests may take a few meanwhile.
+        assert!(resident().saturating_sub(before) < 8192);
     }
 
     #[test]

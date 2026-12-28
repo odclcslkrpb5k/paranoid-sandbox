@@ -15,6 +15,7 @@ uncounted: Cargo.lock
 # A plant changes one place, or as many as are given here: with fewer, part of its bug is gone.
 places: helper_lockdown_reordered > 2
 places: lockdown_reordered > 2
+places: arena_reuses_across_classes > 2
 
 unreviewed_tool_revision|tool reviews|0123456789abcdef0123456789abcdef01234567
 member_profile|workspace lints|crates/sandbox/Cargo.toml
@@ -42,3 +43,8 @@ filter_never_installed|the proof (glibc and static musl)|not under its seccomp f
 descriptor_kinds_ignored|the proof (glibc and static musl)|FAIL  stderr-null
 descriptors_not_closed|the proof (glibc and static musl)|FAIL  leaked-fd +ready line was .lockdown failed: unexpected descriptors
 panic_aborts_on_musl|the proof (glibc and static musl)|FAIL  catch-unwind
+start_beside_a_thread|tests|it_does_not_start_beside_another_thread
+start_with_a_leak|tests|an_inherited_descriptor_is_closed_or_it_does_not_start
+processor_time_not_as_said|tests|the_viewer_says_how_much_processor_time_it_has|it_takes_no_other_arguments
+zeros_not_cleared|tests|a_block_of_zeros_is_one_also_the_second_time
+zeros_always_written|tests|zeros_that_nobody_touches_take_no_memory

@@ -54,6 +54,10 @@ trusted, never parses the document, and looks after the first.
   must not go wrong, for a few lines each.
 - **Static musl for what ships.** Ready in 0.88 ms against 1.24 ms with glibc (medians, Mainsheet's workstation, 2026-12-18). Both are proved.
 - **`unsafe fn run`.** Closing descriptors that something else owns is unsound, and only `main` can promise that nothing does.
+- **`start`, a second way in, without `unsafe`** (2026-12-28, for programs of the family that forbid it). What makes `run` unsafe is that it closes
+  descriptors. `start` closes none: the shared memory's stays open, where the filter lets nobody use it, and any other is a reason not to start.
+  It can be called at any time, so it looks for other threads: the filter is laid on the thread that asks for it and those it starts later, and
+  an older one would stay free.
 - **Linux on x86-64 only.** The filter and the calls are written for it, and nothing else is refused politely: it does not compile.
 
 ## What it does not do

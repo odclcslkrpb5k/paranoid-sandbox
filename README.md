@@ -34,13 +34,17 @@ fn serve(confined: &mut Confined) -> Result<(), Breach> {
 }
 ```
 
+A program that forbids `unsafe` starts by `confined::start(&ARENA, serve)`, which needs none. It closes no descriptor, so its parent
+must leave none open but these four, and it must not have started a thread; else it exits with 3.
+
 `crates/proof/src/bin/served.rs` is such a program, and `crates/proof/tests/served.rs` starts it as a viewer does: the document as
 a sealed memory file on stdin, a socket on stdout, a pipe on stderr, the shared memory as descriptor 3. The program that
 starts it must do three things:
 
 1. Ask `lockdown::is_confined(pid)` once the program has said that it is ready, before it relies on the confinement.
 2. Believe nothing the program says. A confined program can still lie: check every length and every number.
-3. Give each question a deadline, and kill the program when it passes.
+3. Give each question a deadline, and kill the program when it passes. (The hour of processor time that it has in all, or
+   what `--cpu-seconds` says, is a last line only. SIGXCPU, 24, is its sign.)
 
 A program that uses this needs, in its own workspace:
 
@@ -52,10 +56,10 @@ A program that uses this needs, in its own workspace:
 
 | Module | |
 |---|---|
-| `confined` | The start of a confined program, from its first line to the filter, and its frames |
+| `confined` | The start of a confined program, from its first line to the filter, in two ways, and its frames |
 | `lockdown` | The steps, one by one, for a program that needs another start; and `is_confined`, for the other side |
 | `filter` | The seccomp filter: five calls, two of them on descriptors 0 to 2 only |
-| `arena` | A heap that makes no system call once it is reserved |
+| `arena` | A heap that makes no system call once it is reserved. Zeros that nobody touched cost nothing |
 | `memfd` | Sealed memory files: a document that cannot change, and shared memory whose size cannot |
 | `sys` | The system calls themselves, by the instruction |
 

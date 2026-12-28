@@ -66,7 +66,7 @@ plant_framebuffer_unsealed() {
   sed -i '/^    sys::add_seals(fd.as_raw_fd(), FRAMEBUFFER_SEALS)?;$/d' crates/sandbox/src/memfd.rs
 }
 plant_arena_of_any_size() {
-  sed -i 's/(1\.\.=MAX_ARENA_MIB)\.contains(m)/(1..=MAX_ARENA_MIB * 2).contains(m)/' crates/sandbox/src/confined.rs
+  sed -i 's/within(mib, MAX_ARENA_MIB)?/within(mib, MAX_ARENA_MIB * 2)?/' crates/sandbox/src/confined.rs
 }
 plant_breach_is_a_good_end() {
   sed -i 's/^        Ok(Err(Breach)) => sys::exit(EXIT_PROTOCOL),$/        Ok(Err(Breach)) => sys::exit(if cfg!(debug_assertions) { 0 } else { EXIT_PROTOCOL }),/' crates/sandbox/src/confined.rs
@@ -99,4 +99,20 @@ plant_panic_aborts_on_musl() {
   # Only what ships loses its unwinding: the tests and the panic list are built for glibc.
   mkdir -p .cargo
   printf '[target.x86_64-unknown-linux-musl]\nrustflags = ["-Cpanic=abort"]\n' > .cargo/config.toml
+}
+plant_start_beside_a_thread() {
+  sed -i 's/^    if !lockdown::is_single_threaded() {$/    if !lockdown::is_single_threaded() \&\& !cfg!(debug_assertions) {/' crates/sandbox/src/confined.rs
+}
+plant_start_with_a_leak() {
+  # What is open beyond what should be is passed over.
+  sed -i 's/^    if found == wanted { Ok(()) }/    if found.starts_with(\&wanted) { Ok(()) }/' crates/sandbox/src/lockdown.rs
+}
+plant_processor_time_not_as_said() {
+  sed -i 's/^        Some(seconds) => within(seconds, MAX_CPU_SECONDS)?,$/        Some(seconds) => within(seconds, MAX_CPU_SECONDS)?.max(60),/' crates/sandbox/src/confined.rs
+}
+plant_zeros_not_cleared() {
+  sed -i 's/^            return Some((NonNull::new(block)?, false));$/            return Some((NonNull::new(block)?, true));/' crates/sandbox/src/arena.rs
+}
+plant_zeros_always_written() {
+  sed -i 's/^        Some((NonNull::new(self\.pointer(start))?, true))$/        Some((NonNull::new(self.pointer(start))?, false))/' crates/sandbox/src/arena.rs
 }
