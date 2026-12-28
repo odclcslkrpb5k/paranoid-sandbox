@@ -256,10 +256,14 @@ fn matrix(numbers: std::ops::RangeInclusive<usize>) -> Result<usize, String> {
         let as_expected = match spec.as_str() {
             // The kernel passes uretprobe and uprobe through every seccomp filter, by design, for
             // uprobe trampolines. Called from anywhere else they do nothing: uretprobe raises
-            // SIGILL and uprobe returns -ENXIO. Pinned exactly, so a kernel that ever gives
-            // them an effect here fails the gate.
+            // SIGILL, and uprobe returns an error in its first line: -ENXIO (6), and since the kernel moved to
+            // probes of ten bytes (July 2026, carried back by Ubuntu) -EPROTO (71). Pinned exactly, so a kernel
+            // that ever gives them an effect here fails the gate.
             "x86_64:335" => run.signal == Some(SIGILL) && run.report.is_empty(),
-            "x86_64:336" => run.exit == Some(0) && run.report == "syscall x86_64:336 returned -6",
+            "x86_64:336" => {
+                let report = run.report.strip_prefix("syscall x86_64:336 returned ");
+                run.exit == Some(0) && matches!(report, Some("-6" | "-71"))
+            }
             _ => run.signal == Some(SIGSYS) && run.report.is_empty(),
         };
         if !(as_expected && run.confined) {
@@ -473,7 +477,7 @@ fn report_matrix(numbers: std::ops::RangeInclusive<usize>) -> ExitCode {
     match matrix(numbers) {
         Ok(n) => {
             say(&format!(
-                "ok    syscall matrix: {n} attempts from a confined child, all killed (SIGSYS) but uretprobe (SIGILL) and uprobe (-ENXIO), which the kernel passes through"
+                "ok    syscall matrix: {n} attempts from a confined child, all killed (SIGSYS) but uretprobe (SIGILL) and uprobe (-ENXIO or -EPROTO), which the kernel passes through"
             ));
             ExitCode::SUCCESS
         }

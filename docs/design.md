@@ -65,10 +65,13 @@ trusted, never parses the document, and looks after the first.
 - **No Landlock.** For a program under this filter it would add nothing: no file can be opened. A program that needs files needs another design.
 - **One filter.** There is no way yet to allow another call. A program that must, for one, map memory that it is sent while it runs cannot
   use this. When one is needed it will be a second fixed filter, reviewed as this one was, not a list that each program fills in.
+- **No clock.** `Instant::now` mostly works, for the kernel lets it be read without a call; where it does not, the call kills. `clock_gettime` was asked for
+  (2026-12-28) and is not allowed: its clock can be that of another process, whose waking and sleeping it would tell. Whoever asks a confined program for something can
+  tell it the time, and work can be cut by amount.
 - **It does not hide time or the processor.** A confined program can measure and can use a fault of the processor; what it
   learns it can only tell its parent.
-- **The kernel remains.** Two calls, `uretprobe` and `uprobe`, pass every filter by the kernel's design. From an ordinary place they do nothing, and the
-  proof pins exactly that.
+- **The kernel remains.** Two calls, `uretprobe` and `uprobe`, pass every filter by the kernel's design. From an ordinary place they do nothing: the first is ended, the second
+  gets an error before anything else is done (`arch/x86/kernel/uprobes.c`, read 2026-12-28). The proof pins exactly that.
 - **It does not make the answers true.** Whoever starts a confined program must check all it says.
 
 ## The proof
