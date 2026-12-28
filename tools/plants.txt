@@ -17,6 +17,10 @@ places: helper_lockdown_reordered > 2
 places: lockdown_reordered > 2
 places: arena_reuses_across_classes > 2
 
+# Each rewrites what the other matches.
+strand: descriptor_kinds_ignored > start_with_a_leak
+strand: start_with_a_leak > descriptor_kinds_ignored
+
 unreviewed_tool_revision|tool reviews|0123456789abcdef0123456789abcdef01234567
 member_profile|workspace lints|crates/sandbox/Cargo.toml
 unsafe_call|structure|unsafe outside the allowed files: crates/sandbox/src/memfd.rs
